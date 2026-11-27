@@ -43,6 +43,13 @@ function MainLayout() {
     }
   }, [defaultView, hasManuallyChangedView]);
 
+  // Ensure calendar view is never active when All Recurring tab is selected
+  useEffect(() => {
+    if (taskTypeTab === 'all_recurring' && currentView === 'calendar') {
+      setCurrentView('list');
+    }
+  }, [taskTypeTab, currentView]);
+
   // Modals state
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isAssigneeModalOpen, setIsAssigneeModalOpen] = useState(false);
@@ -138,6 +145,7 @@ function MainLayout() {
           setCurrentView(view);
         }}
         defaultView={defaultView}
+        taskTypeTab={taskTypeTab}
         theme={theme}
         toggleTheme={toggleTheme}
         onOpenNewTask={() => handleOpenNewTask()}
@@ -220,7 +228,12 @@ function MainLayout() {
               <button 
                 type="button"
                 className={`task-type-tab ${taskTypeTab === 'all_recurring' ? 'active' : ''}`}
-                onClick={() => setTaskTypeTab('all_recurring')}
+                onClick={() => {
+                  setTaskTypeTab('all_recurring');
+                  if (currentView === 'calendar') {
+                    setCurrentView('list');
+                  }
+                }}
                 title="All Recurring Tasks & Progress"
               >
                 <span className="task-type-tab-icon"><Layers size={15} /></span>
@@ -265,7 +278,7 @@ function MainLayout() {
 
         {/* Scrollable View Area (Only list/table items scroll) */}
         <div className={`workspace-scrollable-body view-${currentView}`}>
-          {currentView === 'calendar' ? (
+          {currentView === 'calendar' && taskTypeTab !== 'all_recurring' ? (
             <CalendarView 
               onOpenNewTask={handleOpenNewTask} 
               onEditTask={handleEditTask} 
@@ -274,6 +287,7 @@ function MainLayout() {
             />
           ) : taskTypeTab === 'all_recurring' ? (
             <AllRecurringView 
+              currentView={currentView}
               onEditTask={handleEditTask} 
               onOpenNewTask={handleOpenNewTask} 
               onOpenNewEvent={() => handleOpenNewEvent('recurring')}

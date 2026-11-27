@@ -49,6 +49,7 @@ export const TaskCard = ({ task, onEdit, isInsideEvent = false, dateStr = null }
   const effectiveDate = dateStr || recurringDate;
   const parentEvent = task.eventId ? eventTasks?.find(e => e.id === task.eventId) : null;
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
   const [showMoveModal, setShowMoveModal] = useState(false);
   const [showProgressModal, setShowProgressModal] = useState(false);
   const [isStepsOpen, setIsStepsOpen] = useState(false);
@@ -207,7 +208,7 @@ export const TaskCard = ({ task, onEdit, isInsideEvent = false, dateStr = null }
               type="button"
               className="btn-icon" 
               style={{ width: '28px', height: '28px' }} 
-              onClick={() => duplicateTask(task.id)}
+              onClick={() => setShowDuplicateConfirm(true)}
               title="Duplicate Task"
               aria-label="Duplicate Task"
             >
@@ -539,6 +540,55 @@ export const TaskCard = ({ task, onEdit, isInsideEvent = false, dateStr = null }
               >
                 <Trash2 size={14} />
                 <span>Delete Task</span>
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Duplicate Task Confirmation Modal */}
+      {showDuplicateConfirm && createPortal(
+        <div
+          className="modal-overlay"
+          onClick={() => setShowDuplicateConfirm(false)}
+          style={{ zIndex: 1100 }}
+        >
+          <div
+            className="modal-dialog"
+            style={{ maxWidth: '400px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Copy size={18} color="var(--primary)" />
+                <span>Duplicate Task?</span>
+              </div>
+            </div>
+            <div className="modal-body" style={{ padding: '16px 20px' }}>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
+                Are you sure you want to duplicate <strong>&quot;{task.title}&quot;</strong>?
+              </p>
+            </div>
+            <div className="modal-footer" style={{ padding: '12px 20px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowDuplicateConfirm(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                onClick={() => {
+                  duplicateTask(task.id);
+                  setShowDuplicateConfirm(false);
+                }}
+              >
+                <Copy size={14} />
+                <span>Duplicate</span>
               </button>
             </div>
           </div>

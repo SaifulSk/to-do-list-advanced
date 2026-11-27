@@ -64,6 +64,7 @@ export const TaskTableView = ({
   } = useTasks();
 
   const [deleteTargetTask, setDeleteTargetTask] = useState(null);
+  const [duplicateTargetTask, setDuplicateTargetTask] = useState(null);
   const [deleteTargetEvent, setDeleteTargetEvent] = useState(null);
   const [deleteSubtasksAlso, setDeleteSubtasksAlso] = useState(true);
   const [activeStepsTaskId, setActiveStepsTaskId] = useState(null);
@@ -665,7 +666,7 @@ export const TaskTableView = ({
                                     type="button"
                                     className="btn-icon" 
                                     style={{ width: '26px', height: '26px' }} 
-                                    onClick={() => duplicateTask(sub.id)}
+                                    onClick={() => setDuplicateTargetTask(sub)}
                                     title="Duplicate Task"
                                   >
                                     <Copy size={13} />
@@ -975,7 +976,7 @@ export const TaskTableView = ({
                       type="button"
                       className="btn-icon" 
                       style={{ width: '28px', height: '28px' }} 
-                      onClick={() => duplicateTask(task.id)}
+                      onClick={() => setDuplicateTargetTask(task)}
                       title="Duplicate Task"
                     >
                       <Copy size={13} />
@@ -1131,6 +1132,55 @@ export const TaskTableView = ({
               >
                 <Trash2 size={14} />
                 <span>Delete Event</span>
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Duplicate Confirmation Modal for Task */}
+      {duplicateTargetTask && createPortal(
+        <div
+          className="modal-overlay"
+          onClick={() => setDuplicateTargetTask(null)}
+          style={{ zIndex: 1100 }}
+        >
+          <div
+            className="modal-dialog"
+            style={{ maxWidth: '400px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Copy size={18} color="var(--primary)" />
+                <span>Duplicate Task?</span>
+              </div>
+            </div>
+            <div className="modal-body" style={{ padding: '16px 20px' }}>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
+                Are you sure you want to duplicate <strong>&quot;{duplicateTargetTask.title}&quot;</strong>?
+              </p>
+            </div>
+            <div className="modal-footer" style={{ padding: '12px 20px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setDuplicateTargetTask(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                onClick={() => {
+                  duplicateTask(duplicateTargetTask.id);
+                  setDuplicateTargetTask(null);
+                }}
+              >
+                <Copy size={14} />
+                <span>Duplicate</span>
               </button>
             </div>
           </div>

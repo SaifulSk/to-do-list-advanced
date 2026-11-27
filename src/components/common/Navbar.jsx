@@ -18,6 +18,7 @@ export const Navbar = ({
   currentView, 
   setCurrentView, 
   defaultView = 'list',
+  taskTypeTab = 'normal',
   theme, 
   toggleTheme, 
   onOpenNewTask, 
@@ -61,15 +62,17 @@ export const Navbar = ({
                 <span>Table</span>
                 {defaultView === 'table' && <span className="tab-default-dot" title="Default View" />}
               </button>
-              <button 
-                className={`view-tab-btn ${currentView === 'calendar' ? 'active' : ''}`}
-                onClick={() => setCurrentView('calendar')}
-                title={defaultView === 'calendar' ? "Calendar View (Default)" : "Calendar View"}
-              >
-                <CalendarIcon size={15} />
-                <span>Calendar</span>
-                {defaultView === 'calendar' && <span className="tab-default-dot" title="Default View" />}
-              </button>
+              {taskTypeTab !== 'all_recurring' && (
+                <button 
+                  className={`view-tab-btn ${currentView === 'calendar' ? 'active' : ''}`}
+                  onClick={() => setCurrentView('calendar')}
+                  title={defaultView === 'calendar' ? "Calendar View (Default)" : "Calendar View"}
+                >
+                  <CalendarIcon size={15} />
+                  <span>Calendar</span>
+                  {defaultView === 'calendar' && <span className="tab-default-dot" title="Default View" />}
+                </button>
+              )}
             </div>
           </div>
         </div>
