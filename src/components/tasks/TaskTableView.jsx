@@ -25,11 +25,14 @@ import {
   PlayCircle, 
   Calendar,
   FolderInput, 
-  FolderOutput 
+  FolderOutput,
+  Copy,
+  TrendingUp
 } from 'lucide-react';
 import { format, parseISO, isToday, isTomorrow, isPast } from 'date-fns';
 import { useTasks } from '../../context/TaskContext';
 import { MoveTaskEventModal } from '../events/MoveTaskEventModal';
+import { RecurringProgressModal } from './RecurringProgressModal';
 
 export const TaskTableView = ({ 
   onEditTask, 
@@ -52,6 +55,7 @@ export const TaskTableView = ({
     isTaskScheduledOnDate,
     deleteTask, 
     deleteEvent,
+    duplicateTask,
     updateTask,
     searchQuery,
     isFiltering,
@@ -64,6 +68,7 @@ export const TaskTableView = ({
   const [deleteSubtasksAlso, setDeleteSubtasksAlso] = useState(true);
   const [activeStepsTaskId, setActiveStepsTaskId] = useState(null);
   const [moveTargetTask, setMoveTargetTask] = useState(null);
+  const [progressModalTask, setProgressModalTask] = useState(null);
   const [expandedEventIds, setExpandedEventIds] = useState(() => new Set());
 
   const tableEvents = useMemo(() => filteredTasks.filter((t) => t.isEvent), [filteredTasks]);
@@ -634,6 +639,18 @@ export const TaskTableView = ({
                               {/* Actions (Under Actions Column) */}
                               <td style={{ textAlign: 'right' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
+                                  {isSubRec && (
+                                    <button 
+                                      type="button"
+                                      className="btn-icon" 
+                                      style={{ width: '26px', height: '26px', color: 'var(--primary)' }} 
+                                      onClick={() => setProgressModalTask(sub)}
+                                      title="View Completion Graph"
+                                    >
+                                      <TrendingUp size={13} />
+                                    </button>
+                                  )}
+
                                   <button 
                                     type="button"
                                     className="btn-icon" 
@@ -642,6 +659,16 @@ export const TaskTableView = ({
                                     title="Change or remove from Event"
                                   >
                                     <FolderOutput size={13} />
+                                  </button>
+
+                                  <button 
+                                    type="button"
+                                    className="btn-icon" 
+                                    style={{ width: '26px', height: '26px' }} 
+                                    onClick={() => duplicateTask(sub.id)}
+                                    title="Duplicate Task"
+                                  >
+                                    <Copy size={13} />
                                   </button>
 
                                   <button 
@@ -924,6 +951,17 @@ export const TaskTableView = ({
                         <span>{task.isRecurringStopped ? 'Resume' : 'Stop'}</span>
                       </button>
                     )}
+                    {task.recurrence && task.recurrence !== 'none' && (
+                      <button
+                        type="button"
+                        className="btn-icon"
+                        style={{ width: '28px', height: '28px', color: 'var(--primary)' }}
+                        onClick={() => setProgressModalTask(task)}
+                        title="View Completion Graph"
+                      >
+                        <TrendingUp size={13} />
+                      </button>
+                    )}
                     <button 
                       type="button"
                       className="btn-icon" 
@@ -932,6 +970,15 @@ export const TaskTableView = ({
                       title={task.eventId ? "Change or remove from Event" : "Move into an Event"}
                     >
                       {task.eventId ? <FolderOutput size={13} /> : <FolderInput size={13} />}
+                    </button>
+                    <button 
+                      type="button"
+                      className="btn-icon" 
+                      style={{ width: '28px', height: '28px' }} 
+                      onClick={() => duplicateTask(task.id)}
+                      title="Duplicate Task"
+                    >
+                      <Copy size={13} />
                     </button>
                     <button 
                       className="btn-icon" 
@@ -1097,6 +1144,13 @@ export const TaskTableView = ({
         onClose={() => setMoveTargetTask(null)}
         task={moveTargetTask}
         onOpenNewEvent={onOpenNewEvent || onOpenNewTask}
+      />
+
+      {/* Recurring Progress Line Graph Modal */}
+      <RecurringProgressModal
+        isOpen={Boolean(progressModalTask)}
+        onClose={() => setProgressModalTask(null)}
+        task={progressModalTask}
       />
     </div>
   );

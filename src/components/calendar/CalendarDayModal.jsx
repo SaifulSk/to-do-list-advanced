@@ -21,12 +21,15 @@ import {
   ChevronDown, 
   ChevronUp,
   FolderInput,
-  FolderOutput
+  FolderOutput,
+  Copy,
+  TrendingUp
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { useTasks } from '../../context/TaskContext';
 import { MoveTaskEventModal } from '../events/MoveTaskEventModal';
 import { EventCard } from '../events/EventCard';
+import { RecurringProgressModal } from '../tasks/RecurringProgressModal';
 
 export const CalendarDayModal = ({ 
   isOpen, 
@@ -45,12 +48,14 @@ export const CalendarDayModal = ({
     toggleStopRecurrence, 
     toggleTaskStep, 
     deleteTask, 
+    duplicateTask,
     getRecurrenceLabel 
   } = useTasks();
 
   const [activeStepsTaskId, setActiveStepsTaskId] = useState(null);
   const [deleteTargetTask, setDeleteTargetTask] = useState(null);
   const [moveTargetTask, setMoveTargetTask] = useState(null);
+  const [progressModalTask, setProgressModalTask] = useState(null);
 
   // Close floating subtasks menu when clicking outside
   useEffect(() => {
@@ -141,6 +146,20 @@ export const CalendarDayModal = ({
                   <span>{currentTask.isRecurringStopped ? 'Resume' : 'Stop'}</span>
                 </button>
               )}
+              {currentTask.recurrence && currentTask.recurrence !== 'none' && (
+                <button
+                  type="button"
+                  className="btn-icon"
+                  style={{ width: '28px', height: '28px', color: 'var(--primary)' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setProgressModalTask(currentTask);
+                  }}
+                  title="View Completion Graph"
+                >
+                  <TrendingUp size={13} />
+                </button>
+              )}
               <button 
                 type="button"
                 className="btn-icon" 
@@ -152,6 +171,18 @@ export const CalendarDayModal = ({
                 title={currentTask.eventId ? "Change or remove from Event" : "Move into an Event"}
               >
                 {currentTask.eventId ? <FolderOutput size={13} /> : <FolderInput size={13} />}
+              </button>
+              <button 
+                type="button"
+                className="btn-icon" 
+                style={{ width: '28px', height: '28px' }} 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  duplicateTask(currentTask.id);
+                }}
+                title="Duplicate Task"
+              >
+                <Copy size={13} />
               </button>
               <button 
                 type="button"
@@ -565,6 +596,13 @@ export const CalendarDayModal = ({
         isOpen={Boolean(moveTargetTask)}
         onClose={() => setMoveTargetTask(null)}
         task={moveTargetTask}
+      />
+
+      {/* Recurring Progress Line Graph Modal */}
+      <RecurringProgressModal
+        isOpen={Boolean(progressModalTask)}
+        onClose={() => setProgressModalTask(null)}
+        task={progressModalTask}
       />
     </div>
   );

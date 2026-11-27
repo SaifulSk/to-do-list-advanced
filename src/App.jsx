@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CheckSquare, Repeat, Star } from 'lucide-react';
+import { CheckSquare, Repeat, Star, Layers } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { TaskProvider, useTasks } from './context/TaskContext';
@@ -7,6 +7,7 @@ import { Navbar } from './components/common/Navbar';
 import { TaskFilters } from './components/tasks/TaskFilters';
 import { TaskListView } from './components/tasks/TaskListView';
 import { TaskTableView } from './components/tasks/TaskTableView';
+import { AllRecurringView } from './components/tasks/AllRecurringView';
 import { CalendarView } from './components/calendar/CalendarView';
 import { RecurringDatePicker } from './components/tasks/RecurringDatePicker';
 import { TaskFormModal } from './components/tasks/TaskFormModal';
@@ -61,7 +62,7 @@ function MainLayout() {
     setEditingTask(null);
     setDefaultDate(typeof date === 'string' ? date : null);
     setTaskModalDefaultEventId(null);
-    setTaskModalDefaultIsRecurring(false);
+    setTaskModalDefaultIsRecurring(taskTypeTab === 'recurring' || taskTypeTab === 'all_recurring');
     setIsTaskModalOpen(true);
   };
 
@@ -95,8 +96,9 @@ function MainLayout() {
 
   // Event handlers
   const handleOpenNewEvent = (type = null) => {
+    const resolved = type || taskTypeTab || 'normal';
     setEditingEvent(null);
-    setEventModalDefaultType(type || taskTypeTab || 'normal');
+    setEventModalDefaultType(resolved === 'all_recurring' ? 'recurring' : resolved);
     setIsEventModalOpen(true);
   };
 
@@ -215,6 +217,38 @@ function MainLayout() {
                 </span>
               </button>
 
+              <button 
+                type="button"
+                className={`task-type-tab ${taskTypeTab === 'all_recurring' ? 'active' : ''}`}
+                onClick={() => setTaskTypeTab('all_recurring')}
+                title="All Recurring Tasks & Progress"
+              >
+                <span className="task-type-tab-icon"><Layers size={15} /></span>
+                <span className="task-type-label-desktop">All Recurring</span>
+                <span className="task-type-label-mobile">All Rec.</span>
+                <span className="task-type-badge">{recurringTasks.length}</span>
+                <span
+                  role="button"
+                  tabIndex={0}
+                  className={`tab-default-star-btn ${defaultTaskType === 'all_recurring' ? 'is-default' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAccountDefaultTaskType('all_recurring');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setAccountDefaultTaskType('all_recurring');
+                    }
+                  }}
+                  title={defaultTaskType === 'all_recurring' ? "Default tab (opens on start)" : "Click to set All Recurring as default"}
+                  aria-label={defaultTaskType === 'all_recurring' ? "Default tab" : "Set All Recurring as default"}
+                >
+                  <Star size={13} fill={defaultTaskType === 'all_recurring' ? 'currentColor' : 'none'} />
+                </span>
+              </button>
+
             </div>
 
             {/* Extreme-Right on Desktop, Center-Aligned on Mobile */}
@@ -231,24 +265,31 @@ function MainLayout() {
 
         {/* Scrollable View Area (Only list/table items scroll) */}
         <div className={`workspace-scrollable-body view-${currentView}`}>
-          {currentView === 'list' ? (
+          {currentView === 'calendar' ? (
+            <CalendarView 
+              onOpenNewTask={handleOpenNewTask} 
+              onEditTask={handleEditTask} 
+              onOpenNewEvent={() => handleOpenNewEvent(taskTypeTab)}
+              onOpenNewTaskForEvent={handleOpenNewTaskForEvent}
+            />
+          ) : taskTypeTab === 'all_recurring' ? (
+            <AllRecurringView 
+              onEditTask={handleEditTask} 
+              onOpenNewTask={handleOpenNewTask} 
+              onOpenNewEvent={() => handleOpenNewEvent('recurring')}
+              onOpenNewTaskForEvent={handleOpenNewTaskForEvent}
+            />
+          ) : currentView === 'list' ? (
             <TaskListView 
               onEditTask={handleEditTask} 
               onOpenNewTask={handleOpenNewTask} 
               onOpenNewEvent={() => handleOpenNewEvent(taskTypeTab)}
               onOpenNewTaskForEvent={handleOpenNewTaskForEvent}
             />
-          ) : currentView === 'table' ? (
+          ) : (
             <TaskTableView 
               onEditTask={handleEditTask} 
               onOpenNewTask={handleOpenNewTask} 
-              onOpenNewEvent={() => handleOpenNewEvent(taskTypeTab)}
-              onOpenNewTaskForEvent={handleOpenNewTaskForEvent}
-            />
-          ) : (
-            <CalendarView 
-              onOpenNewTask={handleOpenNewTask} 
-              onEditTask={handleEditTask} 
               onOpenNewEvent={() => handleOpenNewEvent(taskTypeTab)}
               onOpenNewTaskForEvent={handleOpenNewTaskForEvent}
             />

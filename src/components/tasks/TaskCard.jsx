@@ -23,16 +23,20 @@ import {
   PlayCircle,
   FolderKanban,
   FolderInput,
-  FolderOutput
+  FolderOutput,
+  Copy,
+  TrendingUp
 } from 'lucide-react';
 import { format, isPast, isToday, isTomorrow, parseISO } from 'date-fns';
 import { useTasks } from '../../context/TaskContext';
 import { MoveTaskEventModal } from '../events/MoveTaskEventModal';
+import { RecurringProgressModal } from './RecurringProgressModal';
 
 export const TaskCard = ({ task, onEdit, isInsideEvent = false, dateStr = null }) => {
   const { 
     toggleTaskComplete, 
     deleteTask, 
+    duplicateTask,
     toggleTaskInProgress, 
     updateTask, 
     toggleTaskStep, 
@@ -46,6 +50,7 @@ export const TaskCard = ({ task, onEdit, isInsideEvent = false, dateStr = null }
   const parentEvent = task.eventId ? eventTasks?.find(e => e.id === task.eventId) : null;
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showMoveModal, setShowMoveModal] = useState(false);
+  const [showProgressModal, setShowProgressModal] = useState(false);
   const [isStepsOpen, setIsStepsOpen] = useState(false);
   const stepsMenuRef = useRef(null);
 
@@ -176,6 +181,18 @@ export const TaskCard = ({ task, onEdit, isInsideEvent = false, dateStr = null }
                 <span>{task.isRecurringStopped ? 'Resume' : 'Stop'}</span>
               </button>
             )}
+            {isRecurring && (
+              <button
+                type="button"
+                className="btn-icon"
+                style={{ width: '28px', height: '28px', color: 'var(--primary)' }}
+                onClick={() => setShowProgressModal(true)}
+                title="View Completion Graph"
+                aria-label="View Completion Graph"
+              >
+                <TrendingUp size={13} />
+              </button>
+            )}
             <button 
               type="button"
               className="btn-icon" 
@@ -185,6 +202,16 @@ export const TaskCard = ({ task, onEdit, isInsideEvent = false, dateStr = null }
               aria-label="Move task to event"
             >
               {task.eventId ? <FolderOutput size={13} /> : <FolderInput size={13} />}
+            </button>
+            <button 
+              type="button"
+              className="btn-icon" 
+              style={{ width: '28px', height: '28px' }} 
+              onClick={() => duplicateTask(task.id)}
+              title="Duplicate Task"
+              aria-label="Duplicate Task"
+            >
+              <Copy size={13} />
             </button>
             <button 
               className="btn-icon" 
@@ -523,6 +550,13 @@ export const TaskCard = ({ task, onEdit, isInsideEvent = false, dateStr = null }
       <MoveTaskEventModal
         isOpen={showMoveModal}
         onClose={() => setShowMoveModal(false)}
+        task={task}
+      />
+
+      {/* Recurring Progress Line Graph Modal */}
+      <RecurringProgressModal
+        isOpen={showProgressModal}
+        onClose={() => setShowProgressModal(false)}
         task={task}
       />
     </div>

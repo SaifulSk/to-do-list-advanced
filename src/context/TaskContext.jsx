@@ -743,6 +743,59 @@ export const TaskProvider = ({ children }) => {
     }
   };
 
+  // Duplicate an existing normal/recurring task or subtask
+  const duplicateTask = async (taskId) => {
+    const source = tasks.find((t) => t.id === taskId);
+    if (!source || source.isEvent) return null;
+
+    const clonedSteps = Array.isArray(source.steps)
+      ? source.steps.map((step, idx) => ({
+          id: `step-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
+          title: step.title,
+          completed: false
+        }))
+      : [];
+
+    const hasStepsFlag = Boolean((source.hasSteps || clonedSteps.length > 0) && clonedSteps.length > 0);
+    const isRec = Boolean(source.recurrence && source.recurrence !== 'none');
+
+    const duplicatePayload = {
+      title: `${source.title || 'Untitled Task'} (Copy)`,
+      description: source.description || '',
+      priority: source.priority || 'medium',
+      status: 'todo',
+      completedAt: null,
+      hasSteps: hasStepsFlag,
+      steps: clonedSteps,
+      dueDate: source.dueDate || null,
+      createdAt: format(new Date(), 'yyyy-MM-dd'),
+      recurrence: isRec ? source.recurrence : null,
+      recurrenceInterval: isRec ? (source.recurrenceInterval || 1) : null,
+      recurrenceUnit: isRec ? (source.recurrenceUnit || null) : null,
+      recurrenceDaysOfWeek: isRec && Array.isArray(source.recurrenceDaysOfWeek) ? [...source.recurrenceDaysOfWeek] : null,
+      recurrenceMonthlyType: isRec ? (source.recurrenceMonthlyType || null) : null,
+      recurrenceNth: isRec ? (source.recurrenceNth || null) : null,
+      recurrenceWeekday: isRec ? (source.recurrenceWeekday || null) : null,
+      recurrenceStartDate: isRec ? (source.recurrenceStartDate || format(new Date(), 'yyyy-MM-dd')) : null,
+      recurringDayOfWeek: isRec ? (source.recurringDayOfWeek || null) : null,
+      recurringDayOfMonth: isRec ? (source.recurringDayOfMonth || null) : null,
+      recurringMonth: isRec ? (source.recurringMonth || null) : null,
+      isRecurringStopped: false,
+      recurrenceStoppedAt: null,
+      completedDates: [],
+      completedStepsByDate: {},
+      completedAtByDate: {},
+      amount: source.amount !== undefined ? source.amount : null,
+      currency: source.currency || null,
+      assignedTo: source.assignedTo || null,
+      needHelpFrom: source.needHelpFrom ? { ...source.needHelpFrom } : null,
+      eventId: source.eventId || null,
+      tags: Array.isArray(source.tags) ? [...source.tags] : []
+    };
+
+    return await addTask(duplicatePayload);
+  };
+
   // Toggle In-Progress status for a task
   const toggleTaskInProgress = async (taskId) => {
     const task = tasks.find((t) => t.id === taskId);
@@ -1332,6 +1385,7 @@ export const TaskProvider = ({ children }) => {
     addTask,
     updateTask,
     deleteTask,
+    duplicateTask,
     toggleTaskComplete,
     toggleTaskInProgress,
     toggleTaskStep,
