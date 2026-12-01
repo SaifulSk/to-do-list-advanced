@@ -20,7 +20,9 @@ import {
   PlayCircle,
   ChevronUp,
   ChevronDown,
-  FolderKanban
+  FolderKanban,
+  GripVertical,
+  Edit3
 } from 'lucide-react';
 import { format, parseISO, isValid } from 'date-fns';
 import { useTasks, getRecurrenceLabel } from '../../context/TaskContext';
@@ -61,6 +63,10 @@ export const TaskFormModal = ({
   const [hasSteps, setHasSteps] = useState(false);
   const [steps, setSteps] = useState([]);
   const [newStepText, setNewStepText] = useState('');
+  const [editingStepId, setEditingStepId] = useState(null);
+  const [editingStepText, setEditingStepText] = useState('');
+  const [draggedStepIndex, setDraggedStepIndex] = useState(null);
+  const [dragOverStepIndex, setDragOverStepIndex] = useState(null);
 
   // Need help from fields
   const [hasHelper, setHasHelper] = useState(false);
@@ -156,6 +162,10 @@ export const TaskFormModal = ({
         setHelperName('');
         setHelperTopic('');
       }
+      setEditingStepId(null);
+      setEditingStepText('');
+      setDraggedStepIndex(null);
+      setDragOverStepIndex(null);
     }
 
     prevIsOpenRef.current = isOpen;
@@ -211,6 +221,68 @@ export const TaskFormModal = ({
     setSteps((prev) =>
       prev.map((s) => (s.id === stepId ? { ...s, completed: !s.completed } : s))
     );
+  };
+
+  // Start editing a step's title
+  const handleStartEditStep = (step) => {
+    setEditingStepId(step.id);
+    setEditingStepText(step.title || '');
+  };
+
+  // Save edited step title
+  const handleSaveEditStep = () => {
+    if (!editingStepId) return;
+    const trimmed = editingStepText.trim();
+    if (trimmed) {
+      setSteps((prev) =>
+        prev.map((s) => (s.id === editingStepId ? { ...s, title: trimmed } : s))
+      );
+    }
+    setEditingStepId(null);
+    setEditingStepText('');
+  };
+
+  // Cancel editing a step's title
+  const handleCancelEditStep = () => {
+    setEditingStepId(null);
+    setEditingStepText('');
+  };
+
+  // Drag & Drop handlers for reordering steps
+  const handleStepDragStart = (e, index) => {
+    setDraggedStepIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(index));
+  };
+
+  const handleStepDragOver = (e, index) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (dragOverStepIndex !== index) {
+      setDragOverStepIndex(index);
+    }
+  };
+
+  const handleStepDrop = (e, dropIndex) => {
+    e.preventDefault();
+    if (draggedStepIndex === null || draggedStepIndex === dropIndex) {
+      setDraggedStepIndex(null);
+      setDragOverStepIndex(null);
+      return;
+    }
+    setSteps((prev) => {
+      const updated = [...prev];
+      const [moved] = updated.splice(draggedStepIndex, 1);
+      updated.splice(dropIndex, 0, moved);
+      return updated;
+    });
+    setDraggedStepIndex(null);
+    setDragOverStepIndex(null);
+  };
+
+  const handleStepDragEnd = () => {
+    setDraggedStepIndex(null);
+    setDragOverStepIndex(null);
   };
 
   const isTaskRecurring = recurrence && recurrence !== 'none';
@@ -293,9 +365,14 @@ export const TaskFormModal = ({
     e.preventDefault();
     if (!title.trim()) return;
 
+    // Commit any active inline step edit before sanitizing
+    const effectiveSteps = editingStepId && editingStepText.trim()
+      ? steps.map((s) => (s.id === editingStepId ? { ...s, title: editingStepText.trim() } : s))
+      : steps;
+
     // Sanitize steps
     const cleanedSteps = hasSteps
-      ? steps
+      ? effectiveSteps
           .filter((s) => s.title && s.title.trim())
           .map((s) => ({
             id: s.id || ('step-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6)),
@@ -508,66 +585,143 @@ export const TaskFormModal = ({
                   {/* Steps List */}
                   {steps.length > 0 ? (
                     <div className="form-steps-list">
-                      {steps.map((step, index) => (
-                        <div key={step.id} className={`form-step-item ${step.completed ? 'completed' : ''}`}>
-                          <div 
-                            className={`custom-checkbox ${step.completed ? 'checked' : ''}`}
-                            onClick={() => handleToggleStepModal(step.id)}
-                            title={step.completed ? "Mark step as incomplete" : "Mark step as complete"}
-                            style={{ width: '18px', height: '18px', marginTop: 0 }}
+                      {steps.map((step, index) => {
+                        const isEditingThis = editingStepId === step.id;
+                        const isDragging = draggedStepIndex === index;
+                        const isDragOver = dragOverStepIndex === index && draggedStepIndex !== null && draggedStepIndex !== index;
+
+                        return (
+                          <div
+                            key={step.id}
+                            className={`form-step-item ${step.completed ? 'completed' : ''}`}
+                            draggable={!isEditingThis}
+                            onDragStart={(e) => handleStepDragStart(e, index)}
+                            onDragOver={(e) => handleStepDragOver(e, index)}
+                            onDrop={(e) => handleStepDrop(e, index)}
+                            onDragEnd={handleStepDragEnd}
+                            style={{
+                              opacity: isDragging ? 0.45 : 1,
+                              borderTop: isDragOver && draggedStepIndex > index ? '2px solid var(--primary)' : undefined,
+                              borderBottom: isDragOver && draggedStepIndex < index ? '2px solid var(--primary)' : undefined,
+                              transition: 'opacity 0.15s ease'
+                            }}
                           >
-                            {step.completed && <Check size={11} />}
-                          </div>
-                          <span className="form-step-index">{index + 1}.</span>
-                          <span className="form-step-text">{step.title}</span>
-                          <div className="form-step-actions">
-                            <button
-                              type="button"
-                              className="btn-icon"
-                              style={{ 
-                                width: '24px', 
-                                height: '24px', 
-                                color: index === 0 ? 'var(--text-disabled)' : 'var(--text-muted)',
-                                cursor: index === 0 ? 'not-allowed' : 'pointer',
-                                opacity: index === 0 ? 0.3 : 1
+                            <span
+                              className="form-step-drag-handle"
+                              title="Drag to reorder step"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                color: 'var(--text-muted)',
+                                cursor: isEditingThis ? 'default' : 'grab',
+                                flexShrink: 0,
+                                marginRight: '2px'
                               }}
-                              disabled={index === 0}
-                              onClick={() => handleMoveStepUp(index)}
-                              title={index === 0 ? "First step" : "Move step up"}
-                              aria-label="Move step up"
                             >
-                              <ChevronUp size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-icon"
-                              style={{ 
-                                width: '24px', 
-                                height: '24px', 
-                                color: index === steps.length - 1 ? 'var(--text-disabled)' : 'var(--text-muted)',
-                                cursor: index === steps.length - 1 ? 'not-allowed' : 'pointer',
-                                opacity: index === steps.length - 1 ? 0.3 : 1
-                              }}
-                              disabled={index === steps.length - 1}
-                              onClick={() => handleMoveStepDown(index)}
-                              title={index === steps.length - 1 ? "Last step" : "Move step down"}
-                              aria-label="Move step down"
+                              <GripVertical size={14} />
+                            </span>
+                            <div 
+                              className={`custom-checkbox ${step.completed ? 'checked' : ''}`}
+                              onClick={() => handleToggleStepModal(step.id)}
+                              title={step.completed ? "Mark step as incomplete" : "Mark step as complete"}
+                              style={{ width: '18px', height: '18px', marginTop: 0 }}
                             >
-                              <ChevronDown size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-icon delete-btn"
-                              style={{ width: '24px', height: '24px', color: 'var(--priority-urgent)' }}
-                              onClick={() => handleRemoveStep(step.id)}
-                              title="Remove step"
-                              aria-label="Remove step"
-                            >
-                              <Trash2 size={13} />
-                            </button>
+                              {step.completed && <Check size={11} />}
+                            </div>
+                            <span className="form-step-index">{index + 1}.</span>
+                            {isEditingThis ? (
+                              <input
+                                type="text"
+                                className="input"
+                                value={editingStepText}
+                                onChange={(e) => setEditingStepText(e.target.value)}
+                                onBlur={handleSaveEditStep}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleSaveEditStep();
+                                  } else if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    handleCancelEditStep();
+                                  }
+                                }}
+                                autoFocus
+                                style={{
+                                  flex: 1,
+                                  padding: '3px 8px',
+                                  fontSize: '0.8125rem',
+                                  minWidth: 0
+                                }}
+                              />
+                            ) : (
+                              <span
+                                className="form-step-text"
+                                onClick={() => handleStartEditStep(step)}
+                                title="Click to edit step text"
+                                style={{ cursor: 'text' }}
+                              >
+                                {step.title}
+                              </span>
+                            )}
+                            <div className="form-step-actions">
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ width: '24px', height: '24px', color: 'var(--text-muted)' }}
+                                onClick={() => (isEditingThis ? handleSaveEditStep() : handleStartEditStep(step))}
+                                title={isEditingThis ? "Save step" : "Edit step text"}
+                                aria-label={isEditingThis ? "Save step" : "Edit step text"}
+                              >
+                                {isEditingThis ? <Check size={13} color="var(--primary)" /> : <Edit3 size={12} />}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ 
+                                  width: '24px', 
+                                  height: '24px', 
+                                  color: index === 0 ? 'var(--text-disabled)' : 'var(--text-muted)',
+                                  cursor: index === 0 ? 'not-allowed' : 'pointer',
+                                  opacity: index === 0 ? 0.3 : 1
+                                }}
+                                disabled={index === 0}
+                                onClick={() => handleMoveStepUp(index)}
+                                title={index === 0 ? "First step" : "Move step up"}
+                                aria-label="Move step up"
+                              >
+                                <ChevronUp size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ 
+                                  width: '24px', 
+                                  height: '24px', 
+                                  color: index === steps.length - 1 ? 'var(--text-disabled)' : 'var(--text-muted)',
+                                  cursor: index === steps.length - 1 ? 'not-allowed' : 'pointer',
+                                  opacity: index === steps.length - 1 ? 0.3 : 1
+                                }}
+                                disabled={index === steps.length - 1}
+                                onClick={() => handleMoveStepDown(index)}
+                                title={index === steps.length - 1 ? "Last step" : "Move step down"}
+                                aria-label="Move step down"
+                              >
+                                <ChevronDown size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-icon delete-btn"
+                                style={{ width: '24px', height: '24px', color: 'var(--priority-urgent)' }}
+                                onClick={() => handleRemoveStep(step.id)}
+                                title="Remove step"
+                                aria-label="Remove step"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                       <div className="form-steps-summary">
                         <span>
                           {steps.filter(s => s.completed).length} of {steps.length} steps completed
